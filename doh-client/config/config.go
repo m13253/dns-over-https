@@ -58,6 +58,7 @@ type others struct {
 	Verbose               bool     `toml:"verbose"`
 	DebugHTTPHeaders      []string `toml:"debug_http_headers"`
 	TLSInsecureSkipVerify bool     `toml:"insecure_tls_skip_verify"`
+	NoHTTP3               bool     `toml:"no_http3"`
 }
 
 type Config struct {
