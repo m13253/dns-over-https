@@ -58,6 +58,7 @@ type Client struct {
 	conf                 *config.Config
 	httpTransport        *http.Transport
 	httpClient           *http.Client
+	h3Transport          *h3RoundTripper
 	udpServers           []*dns.Server
 	tcpServers           []*dns.Server
 	passthrough          []string
@@ -294,6 +295,10 @@ func (c *Client) newHTTPClient() error {
 	if c.httpTransport != nil {
 		c.httpTransport.CloseIdleConnections()
 	}
+	if c.h3Transport != nil {
+		c.h3Transport.Close()
+		c.h3Transport = nil
+	}
 
 	localV4, localV6, err := c.getInterfaceIPs()
 	if err != nil {
@@ -383,8 +388,17 @@ func (c *Client) newHTTPClient() error {
 	if err != nil {
 		return err
 	}
+	var transport http.RoundTripper = c.httpTransport
+	if !c.conf.Other.NoHTTP3 {
+		h3tr, err := c.newH3Transport()
+		if err != nil {
+			return err
+		}
+		c.h3Transport = h3tr
+		transport = h3tr
+	}
 	c.httpClient = &http.Client{
-		Transport: c.httpTransport,
+		Transport: transport,
 		Jar:       c.cookieJar,
 	}
 	c.httpClientLastCreate = time.Now()
